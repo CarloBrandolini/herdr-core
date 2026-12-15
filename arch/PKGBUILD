@@ -1,0 +1,34 @@
+# Local build from this checkout, including its pinned Ghostty submodule.
+pkgname=herdr-core-kerl
+pkgver=0.1.23
+pkgrel=1.1
+pkgdesc='Herdr core with a separate suspend chord for attach wrappers'
+arch=(x86_64)
+url='https://herdr.dev'
+license=(Apache-2.0)
+depends=(glibc libgcc)
+makedepends=(mise)
+provides=("herdr-core=$pkgver")
+conflicts=(herdr-core herdr-core-bin hc-bin)
+options=(!debug)
+
+build() {
+  cd "$startdir/.."
+  mise exec rust@1.95.0 zig@0.16.0 -- cargo build --locked --release \
+    --target-dir target -p herdr-core
+}
+
+check() {
+  local bin="$startdir/../target/release/herdr-core"
+  [[ $("$bin" --version) == "hc $pkgver" ]] || return 1
+  "$bin" attach --help | grep -q -- '--suspend-key'
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 target/release/herdr-core "$pkgdir/usr/bin/herdr-core"
+  ln -s herdr-core "$pkgdir/usr/bin/hc"
+  local licenses="$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 LICENSE "$licenses/LICENSE"
+  install -Dm644 -t "$licenses/notices" distribution/notices/*.txt
+}
