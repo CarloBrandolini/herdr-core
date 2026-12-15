@@ -66,7 +66,13 @@ enum Cmd {
     /// Press the stop key and report what happened.
     Interrupt(InterruptParams),
     /// Put this terminal on a core terminal (detach: ctrl+\).
-    Attach(AttachParams),
+    Attach {
+        #[command(flatten)]
+        params: AttachParams,
+        /// Detach with status 20 on this additional chord (e.g. ctrl+z), for a job-control wrapper.
+        #[arg(long)]
+        suspend_key: Option<String>,
+    },
     /// Print a terminal's screen and history.
     Read(ReadParams),
     /// Send a local file beside a terminal (on its machine); prints where it landed.
@@ -332,7 +338,7 @@ fn bare(paths: &Paths, json: bool) -> Result<Option<Out>, RpcError> {
     } else {
         chosen
     };
-    eprintln!("{}", crate::attach::run(paths, &address, false, 0)?);
+    crate::attach::run(paths, &address, false, 0, None)?;
     Ok(None)
 }
 
@@ -363,9 +369,11 @@ fn run(cmd: Option<Cmd>, json: bool, asked: bool) -> Result<Option<Out>, RpcErro
             crate::holder::run(socket).map_err(|e| RpcError::internal(e.to_string()))?;
             return Ok(None);
         }
-        Cmd::Attach(p) => {
-            let message = crate::attach::run(&paths, &pick(p.terminal)?, p.observe, p.history)?;
-            eprintln!("{message}");
+        Cmd::Attach { params: p, suspend_key } => {
+            if crate::attach::run(&paths, &pick(p.terminal)?, p.observe, p.history, suspend_key.as_deref())? {
+                // run has restored the terminal and dropped its raw mode guard.
+                std::process::exit(20);
+            }
             return Ok(None);
         }
         Cmd::Wait(mut p) => {

@@ -109,15 +109,20 @@ pub struct DetachKey {
 impl Config {
     pub fn detach_key(&self) -> Result<DetachKey, RpcError> {
         let spec = self.detach_key.as_deref().unwrap_or("ctrl+\\");
-        let key = spec.strip_prefix("ctrl+").and_then(|k| {
+        DetachKey::parse(spec).ok_or_else(|| {
+            invalid(format!("detach_key {spec:?}: use a ctrl chord like \"ctrl+\\\\\" or \"ctrl+]\""))
+        })
+    }
+}
+
+impl DetachKey {
+    pub fn parse(spec: &str) -> Option<Self> {
+        let c = spec.strip_prefix("ctrl+").and_then(|k| {
             let mut chars = k.chars();
             let c = chars.next()?.to_ascii_lowercase();
             (chars.next().is_none() && (c.is_ascii_lowercase() || "@[\\]^_".contains(c))).then_some(c)
-        });
-        let c = key.ok_or_else(|| {
-            invalid(format!("detach_key {spec:?}: use a ctrl chord like \"ctrl+\\\\\" or \"ctrl+]\""))
         })?;
-        Ok(DetachKey { byte: c as u8 & 0x1f, code: c as u32 })
+        Some(DetachKey { byte: c as u8 & 0x1f, code: c as u32 })
     }
 }
 

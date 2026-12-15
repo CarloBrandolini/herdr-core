@@ -183,6 +183,9 @@ started once you have their results: `hc kill <t>; hc rm <t>`.
 `[hc] still running as t3` and exits 124, but the program keeps running.
 Use the returned address to wait/read it; don't launch a duplicate.
 `hc attach <t>` lets a person interact directly; Ctrl+\ detaches.
+Wrappers can add `--suspend-key ctrl+z`: this second detach chord returns
+status 20 after restoring the terminal. The wrapper handles suspension and
+reattachment; the program inside keeps running.
 `hc put <t> <file>` sends a file beside a terminal and prints its destination.
 A direct link with chunk support times out per piece. On a multi-hop route,
 a core sending the whole file to a relay applies its machine timeout to that call.

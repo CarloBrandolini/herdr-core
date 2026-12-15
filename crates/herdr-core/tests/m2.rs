@@ -450,6 +450,22 @@ fn the_detach_key_comes_from_the_config_file() {
 }
 
 #[test]
+fn suspend_key_detaches_with_a_distinct_status_and_leaves_the_program_running() {
+    let s = Session::new();
+    let inner = run(&s, &["sh", "-c", "stty raw -echo; echo inner-ready; cat"]);
+    let bin = s.bin.display().to_string();
+    for (keys, code) in [(b"\x1a\x1c".as_slice(), 20), (b"\x1b[122;5u", 20), (b"\x1c\x1a", 0)] {
+        let outer = run(&s, &[&bin, "attach", "--suspend-key", "ctrl+z", &inner]);
+        let mut v = Viewer::attach(&s, &outer, 90, 25, json!({}));
+        v.shows("inner-ready");
+        v.typed(keys);
+        v.until("client exit", |v| v.closed.is_some());
+        assert_eq!(v.closed.as_ref().unwrap()["exit_code"], code);
+        assert_eq!(s.json(&["get", &inner])["state"], "live");
+    }
+}
+
+#[test]
 fn a_detach_key_split_across_reads_still_detaches() {
     if slow_runner() {
         return eprintln!("skipped: the 50 ms to finish a key needs a runner that keeps time");

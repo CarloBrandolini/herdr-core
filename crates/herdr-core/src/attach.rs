@@ -1,5 +1,5 @@
 //! `hc attach`: puts this terminal on a core terminal. Raw bytes both ways;
-//! the only key we look at is the detach chord.
+//! only detach chords are intercepted.
 
 use crate::client;
 use crate::config::DetachKey;
@@ -164,14 +164,28 @@ fn parse_rgb(body: &[u8]) -> Option<String> {
     Some(format!("#{:02x}{:02x}{:02x}", byte(r)?, byte(g)?, byte(b)?))
 }
 
-pub fn run(paths: &Paths, terminal: &str, observe: bool, history: usize) -> Result<String, RpcError> {
+/// Returns true only for the wrapper's suspend chord.
+pub fn run(
+    paths: &Paths,
+    terminal: &str,
+    observe: bool,
+    history: usize,
+    suspend_key: Option<&str>,
+) -> Result<bool, RpcError> {
     use std::io::IsTerminal;
     let detach_key = crate::config::load(&paths.config)?.detach_key()?;
+    let suspend_key = suspend_key
+        .map(|spec| {
+            DetachKey::parse(spec).filter(|k| *k != detach_key).ok_or_else(|| {
+                RpcError::new("usage", "invalid --suspend-key", "use a ctrl chord different from detach_key")
+            })
+        })
+        .transpose()?;
     let tty = std::io::stdin().is_terminal();
     if !tty && !observe {
         return Err(RpcError::new("usage", "attach needs a terminal", "use --observe to watch from a pipe"));
     }
-    let _raw = tty.then(RawMode::enter);
+    let raw = tty.then(RawMode::enter);
     catch_termination();
     let mut facts = Display::default();
     let mut early = Vec::new();
@@ -256,6 +270,7 @@ pub fn run(paths: &Paths, terminal: &str, observe: bool, history: usize) -> Resu
     };
 
     let mut size = (cols, rows);
+    let mut suspended = false;
     let mut detached = !tty; // a piped observer ends when its input does
     let mut asking: Option<Instant> = None;
     let mut sent = facts.clone();
@@ -293,7 +308,13 @@ pub fn run(paths: &Paths, terminal: &str, observe: bool, history: usize) -> Resu
             send(channel, wire::FACTS, serde_json::to_string(&facts).unwrap_or_default().as_bytes());
             sent = facts.clone();
         }
-        let detach = find_detach(&input, detach_key);
+        let mut detach = find_detach(&input, detach_key);
+        if let Some(at) = suspend_key.and_then(|key| find_detach(&input, key))
+            && detach.is_none_or(|other| at < other)
+        {
+            suspended = true;
+            detach = Some(at);
+        }
         if let Some(at) = detach {
             input.truncate(at);
         }
@@ -331,11 +352,15 @@ pub fn run(paths: &Paths, terminal: &str, observe: bool, history: usize) -> Resu
         out(RESET);
     }
     let ending = ending.lock().unwrap_or_else(|p| p.into_inner()).take();
-    Ok(match ending {
+    drop(raw);
+    let message = match ending {
+        None if suspended => return Ok(true),
         Some(end) => format!("[{address} finished: {}]", end["reason"].as_str().unwrap_or("ended")),
         None if detached => format!("[detached from {address}]"),
         None => format!("[lost the core; it keeps {address} running: hc attach {address}]"),
-    })
+    };
+    eprintln!("{message}");
+    Ok(false)
 }
 
 fn read_frame(r: &mut impl Read) -> Option<(u32, u8, Vec<u8>)> {
