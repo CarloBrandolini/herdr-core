@@ -109,9 +109,8 @@ pub struct DetachKey {
 impl Config {
     pub fn detach_key(&self) -> Result<DetachKey, RpcError> {
         let spec = self.detach_key.as_deref().unwrap_or("ctrl+\\");
-        DetachKey::parse(spec).ok_or_else(|| {
-            invalid(format!("detach_key {spec:?}: use a ctrl chord like \"ctrl+\\\\\" or \"ctrl+]\""))
-        })
+        DetachKey::parse(spec)
+            .ok_or_else(|| invalid(format!("detach_key {spec:?}: use a ctrl chord like \"ctrl+\\\\\" or \"ctrl+]\"")))
     }
 }
 

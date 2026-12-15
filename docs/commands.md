@@ -83,10 +83,11 @@ Arguments:
   [TERMINAL]  The terminal: `t7`, a name, or `machine/t7`
 
 Options:
-      --json               JSON output even in a terminal
-      --observe            Watch only: never type or resize
-      --history <HISTORY>  Scrollback lines to show first (main screen only) [default: 0]
-  -h, --help               Print help
+      --json                       JSON output even in a terminal
+      --observe                    Watch only: never type or resize
+      --history <HISTORY>          Scrollback lines to show first (main screen only) [default: 0]
+      --suspend-key <SUSPEND_KEY>  Detach with status 20 on this additional chord (e.g. ctrl+z), for a job-control wrapper
+  -h, --help                       Print help
 ```
 
 ## hc connect
