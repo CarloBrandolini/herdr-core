@@ -11,9 +11,9 @@ stop the user's core, run just install, or answer trust or sudo prompts.
    pacman -Si omarchy/herdr-core, arch/PKGBUILD and the installed package.
    If a tag cannot be fetched or verified, stop and explain. Never use an
    unreleased branch tip, invent a tag or downgrade.
-2. Review upstream changes and the fork diff (main..patched). For a new
+2. Review upstream changes and the fork diff (`stable..patched`). For a new
    release, fetch the exact stable tag from upstream, require a fast-forward
-   from main, and merge it into a new update branch based on patched. Update
+   from `stable`, and merge it into a new update branch based on patched. Update
    pinned submodules after review. Resolve straightforward conflicts; ask
    about behavior changes. For an Omarchy-only rebuild review packaging
    changes instead. If current, report that and stop.
@@ -28,6 +28,6 @@ stop the user's core, run just install, or answer trust or sudo prompts.
 5. Present the diff summary and exact pacman -U command for my approval.
    Let me handle authentication and package conflict confirmation. Verify
    the installed package and hc attach --help. Then commit the remaining
-   changes, fast-forward main to the verified tag and patched to the tested
-   branch, switch to patched and push only main and patched to my fork
-   without force. Report versions, checks, commits and any remaining steps.
+   changes, fast-forward `stable` to the verified tag and `patched` to the
+   tested branch, then switch to `patched`. Leave the push to me. Report
+   versions, checks, commits and the command to push `stable` and `patched`.

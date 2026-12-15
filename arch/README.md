@@ -1,6 +1,7 @@
 # Personal Arch build
 
-`main` tracks the last integrated upstream release tag. `patched` adds
+`master` tracks upstream development. `stable` points to the last
+integrated upstream release tag. `patched` adds
 the attach suspension patch and packaging. Run Pi's `/update-fork` from
 the root of the trusted patched checkout to review an update.
 
